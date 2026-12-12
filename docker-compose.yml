@@ -1,53 +1,31 @@
 version: '3.8'
-
 services:
   postgres:
-    image: postgres:latest
-    container_name: postgres_agri
+    image: postgres@sha256:7f29c02ba9eeff4de9a9f414d803faa0e6fe5e8d15ebe217e3e418c82e652b35
     environment:
       POSTGRES_USER: agri
-      POSTGRES_PASSWORD: 1234
-      POSTGRES_DB: mydb
-    ports:
-      - "5432:5432"
+      POSTGRES_DB: moisture
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      READER_PASSWORD: ${READER_PASSWORD:?Set READER_PASSWORD}
+    command: postgres -c shared_buffers=32MB -c max_connections=25
     volumes:
       - pgdata:/var/lib/postgresql/data
-    networks:
-      - backend
-    restart: always 
-
-  postgrest:
-    image: postgrest/postgrest
-    container_name: postgrest_agri
-    depends_on:
-      - postgres
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./postgrest.conf:/etc/postgrest.conf
-    networks:
-      - backend
-    command: postgrest /etc/postgrest.conf
-    restart: always 
-
+      - ./init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+      - ./schema.sql:/schema.sql:ro
+    restart: unless-stopped
   grafana:
-    image: grafana/grafana:latest
-    container_name: grafana
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: "admin"  # Change the password if needed
+    image: grafana/grafana@sha256:62d2b9d20a19714ebfe48d1bb405086081bc602aa053e28cf6d73c7537640dfb
     ports:
-      - "3001:3000"  # You can access Grafana via localhost:3001
+      - '127.0.0.1:3101:3000'
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD}
+      READER_PASSWORD: ${READER_PASSWORD}
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
     volumes:
       - grafana_data:/var/lib/grafana
-    depends_on:
-      - postgres
-    networks:
-      - backend
-    restart: always 
-
+      - ./provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/dashboards:ro
+    restart: unless-stopped
 volumes:
   pgdata:
   grafana_data:
-
-networks:
-  backend:

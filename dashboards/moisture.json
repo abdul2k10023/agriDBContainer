@@ -1,0 +1,183 @@
+{
+  "title": "Moisture sensor",
+  "uid": "moisture-sensor",
+  "schemaVersion": 39,
+  "refresh": "2m",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "node",
+        "type": "query",
+        "query": "SELECT DISTINCT node::text FROM batch WHERE node IS NOT NULL",
+        "datasource": {
+          "type": "postgres",
+          "uid": "moisture"
+        },
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "session",
+        "type": "query",
+        "query": "SELECT DISTINCT session::text FROM batch WHERE session IS NOT NULL AND node IN (${node:sqlstring})",
+        "datasource": {
+          "type": "postgres",
+          "uid": "moisture"
+        },
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Batch mean charging time (\u00b5s)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "moisture"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT received_at AS time,coalesce(mean_us,NULLIF(average_us,-1)) AS value,concat(node,' / ',session) AS metric FROM batch_stats WHERE $__timeFilter(received_at) AND node IN (${node:sqlstring}) AND session::text IN (${session:sqlstring}) ORDER BY 1",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "moisture"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Batch statistics (\u00b5s) and failures",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "moisture"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT received_at,node,session,seq,status,min_us,mean_us,max_us,failures,average_us,moisture_pct FROM batch_stats WHERE $__timeFilter(received_at) AND node IN (${node:sqlstring}) AND session::text IN (${session:sqlstring}) ORDER BY received_at DESC",
+          "rawQuery": true,
+          "format": "table",
+          "datasource": {
+            "type": "postgres",
+            "uid": "moisture"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Ordered raw samples (\u00b5s, \u22121 = failed)",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "moisture"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT received_at,node,session,seq,status,position,us FROM raw_sample WHERE $__timeFilter(received_at) AND node IN (${node:sqlstring}) AND session::text IN (${session:sqlstring}) ORDER BY received_at DESC,position",
+          "rawQuery": true,
+          "format": "table",
+          "datasource": {
+            "type": "postgres",
+            "uid": "moisture"
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Serial captures by medium (\u00b5s)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "postgres",
+        "uid": "moisture"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT $__timeGroupAlias(received_at,'1m'),avg(nullif(elapsed_us,-1)) AS value,coalesce(medium,'(unlabelled)') AS metric FROM serial_sample WHERE $__timeFilter(received_at) GROUP BY 1,3 ORDER BY 1",
+          "rawQuery": true,
+          "format": "time_series",
+          "datasource": {
+            "type": "postgres",
+            "uid": "moisture"
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Serial measurement failures",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "moisture"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT medium,count(*) AS failures FROM serial_sample WHERE $__timeFilter(received_at) AND elapsed_us = -1 GROUP BY medium ORDER BY failures DESC",
+          "rawQuery": true,
+          "format": "table",
+          "datasource": {
+            "type": "postgres",
+            "uid": "moisture"
+          }
+        }
+      ]
+    }
+  ]
+}
