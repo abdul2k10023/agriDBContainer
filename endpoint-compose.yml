@@ -1,0 +1,15 @@
+version: '3.8'
+services:
+  gateway:
+    image: postgrest/postgrest@sha256:e5978740a590628f2114730bb942f35342ea70b8b7a86697a3df283c0caea109
+    user: "${HOST_UID}:${HOST_GID}"
+    environment:
+      PGRST_DB_URI: postgres://sensor_gateway:${GATEWAY_PASSWORD}@postgres:5432/moisture
+      PGRST_DB_SCHEMAS: sensor_api
+      PGRST_DB_ANON_ROLE: sensor_writer
+      PGRST_DB_POOL: 2
+      PGRST_SERVER_UNIX_SOCKET: /socket/postgrest.sock
+      PGRST_SERVER_UNIX_SOCKET_MODE: '660'
+    volumes:
+      - ./.endpoint/socket:/socket
+    restart: unless-stopped

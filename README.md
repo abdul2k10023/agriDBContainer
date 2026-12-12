@@ -6,27 +6,38 @@ Verify SSH host trust and a working batch-mode identity for abdul@192.168.178.30
 
     ./setup-env.sh /absolute/path/to/authorized_identity
     docker-compose up -d
-    systemctl --user link "$PWD/moisture-sync.service" "$PWD/moisture-sync.timer"
-    systemctl --user enable --now moisture-sync.timer
+    ./setup-endpoint.sh 192.168.178.23
     loginctl enable-linger "$USER"
-    systemctl --user start moisture-sync.service
+
+The PC needs nginx, OpenSSL and a stable LAN address. Allow inbound TCP 8443
+only from the Pi on the LAN interface. For this installation:
+
+    sudo ufw allow in on wlp4s0 from 192.168.178.30 to 192.168.178.23 port 8443 proto tcp
+
+Install the moisture-push branch from pi_sensor_collector on the Pi following
+its README. Transfer .endpoint/server.crt and .endpoint/token privately.
+Keep server.key on the PC. The pinned certificate expires after two years.
+Provision a replacement certificate on both hosts before expiry.
+The HTTPS endpoint is https://192.168.178.23:8443/rpc/submit_batches.
+It accepts authenticated JSON POST requests with a batches array and returns
+the number of new batches committed. nginx forwards to PostgREST over a private
+Unix socket. The gateway database role can invoke the ingestion function.
+Once the Pi reports acknowledgements and its queue drains, retire the old pull timer:
+
+    systemctl --user disable --now moisture-sync.timer
 
 Open http://127.0.0.1:3101/d/moisture-sensor on the PC. Sign in as admin with
 GRAFANA_PASSWORD from .env. PostgreSQL uses the internal Compose network.
 The Grafana reader has SELECT access. Dashboard JSON and provisioning are versioned.
 
     docker-compose ps
-    systemctl --user list-timers moisture-sync.timer
-    journalctl --user -u moisture-sync.service -n 40
+    systemctl --user status moisture-endpoint
+    journalctl --user -u moisture-endpoint -n 40
     python3 ingest.py ~/workspace/Agri_node/artifacts/*/sensor_collector.log
     python3 ingest.py ~/workspace/Agri_node/logs/serial/*.csv ~/workspace/Agri_node/logs/serial/*.log
 
-Every two minutes rsync copies changed Pi logs, including available rotations.
-Each changed file imports in one transaction. Batch identity uses node, session
-and sequence; serial captures use the recorded fields. A successful import
-records the local file hash. Replaying a file is safe. Recovery after a PC outage
-covers logs still present on the Pi or retained as local copies. Archive original
-captures separately for recovery beyond the Pi rotation window.
+Pi-originated delivery uses its persistent SQLite outbox. Local archived files
+can still be imported manually. Both paths deduplicate on node/session/sequence.
 
 Raw arrays retain packet order and exact decimal microseconds. The raw_sample
 view exposes one-based positions. Legacy reported means stay separate. Timestamps
@@ -44,6 +55,8 @@ persist through normal restarts. Keep the full measurement history at this rate.
     docker-compose start grafana
 
 Keep the dump, Grafana backup and protected .env together in secure backup storage.
-The branch provides the schema and dashboard. To pause the stack use
-`systemctl --user stop moisture-sync.timer` and `docker-compose stop`.
-Resume with `docker-compose up -d` and `systemctl --user start moisture-sync.timer`.
+The branch provides the schema and dashboard. To pause the endpoint use
+`systemctl --user stop moisture-endpoint`. Use `docker-compose -f docker-compose.yml
+-f endpoint-compose.yml stop` to stop all three containers. Resume with the same
+Compose files and `up -d`, then `systemctl --user start moisture-endpoint`.
+Back up .endpoint/server.key, server.crt and token securely along with .env.

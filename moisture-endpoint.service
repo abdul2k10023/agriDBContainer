@@ -1,0 +1,10 @@
+[Unit]
+Description=TLS endpoint for moisture batches
+After=network-online.target
+[Service]
+WorkingDirectory=%h/workspace/moisture-db
+ExecStart=/usr/sbin/nginx -p %h/workspace/moisture-db/.endpoint/ -c nginx.conf -g "daemon off;"
+Restart=always
+RestartSec=10
+[Install]
+WantedBy=default.target
