@@ -73,3 +73,11 @@ For an existing mixed-format database, run the migration once:
     docker-compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U agri moisture < split-batches.sql
 
 Fresh installations apply the same migration during initialization.
+
+## Grafana on the local network
+
+Open https://192.168.178.23:3101 from the 192.168.178.0/24 LAN. The HTTPS
+listener uses the certificate in .endpoint/server.crt. Clients can trust that
+public certificate. Allow the local subnet through the Wi-Fi firewall:
+
+    sudo ufw allow in on wlp4s0 from 192.168.178.0/24 to 192.168.178.23 port 3101 proto tcp

@@ -18,6 +18,24 @@ pid nginx.pid;
 error_log stderr warn;
 events { worker_connections 64; }
 http {
+ map \$http_upgrade \$connection_upgrade { default upgrade; '' close; }
+ server {
+   listen $ip:3101 ssl;
+   ssl_certificate server.crt;
+   ssl_certificate_key server.key;
+   ssl_protocols TLSv1.2 TLSv1.3;
+   allow 192.168.178.0/24;
+   deny all;
+   error_page 497 =301 https://$ip:3101\$request_uri;
+   location / {
+     proxy_set_header Host \$http_host;
+     proxy_set_header X-Forwarded-Proto https;
+     proxy_http_version 1.1;
+     proxy_set_header Upgrade \$http_upgrade;
+     proxy_set_header Connection \$connection_upgrade;
+     proxy_pass http://127.0.0.1:3101;
+   }
+ }
  access_log off;
  client_body_temp_path body;
  proxy_temp_path proxy;
