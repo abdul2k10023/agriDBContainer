@@ -12,7 +12,7 @@
       {
         "name": "node",
         "type": "query",
-        "query": "SELECT DISTINCT node::text FROM batch WHERE node IS NOT NULL",
+        "query": "SELECT DISTINCT node::text FROM (SELECT node,session FROM batch UNION SELECT node,session FROM legacy_batch) sources WHERE node IS NOT NULL",
         "datasource": {
           "type": "postgres",
           "uid": "moisture"
@@ -28,7 +28,7 @@
       {
         "name": "session",
         "type": "query",
-        "query": "SELECT DISTINCT session::text FROM batch WHERE session IS NOT NULL AND node IN (${node:sqlstring})",
+        "query": "SELECT DISTINCT session::text FROM (SELECT node,session FROM batch UNION SELECT node,session FROM legacy_batch) sources WHERE session IS NOT NULL AND node IN (${node:sqlstring})",
         "datasource": {
           "type": "postgres",
           "uid": "moisture"
@@ -61,7 +61,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT received_at AS time,coalesce(mean_us,NULLIF(average_us,-1)) AS value,concat(node,' / ',session) AS metric FROM batch_stats WHERE $__timeFilter(received_at) AND node IN (${node:sqlstring}) AND session::text IN (${session:sqlstring}) ORDER BY 1",
+          "rawSql": "SELECT received_at AS time,coalesce(mean_us,NULLIF(average_us,-1)) AS value,concat(node,' / ',session) AS metric FROM (SELECT received_at,node,session,seq,status,min_us,mean_us,max_us,failures,NULL::numeric AS average_us,NULL::numeric AS moisture_pct FROM batch UNION ALL SELECT received_at,node,session,seq,status,NULL,NULL,NULL,NULL,average_us,moisture_pct FROM legacy_batch) history WHERE $__timeFilter(received_at) AND node IN (${node:sqlstring}) AND session::text IN (${session:sqlstring}) ORDER BY 1",
           "rawQuery": true,
           "format": "time_series",
           "datasource": {
@@ -88,7 +88,7 @@
       "targets": [
         {
           "refId": "A",
-          "rawSql": "SELECT received_at,node,session,seq,status,min_us,mean_us,max_us,failures,average_us,moisture_pct FROM batch_stats WHERE $__timeFilter(received_at) AND node IN (${node:sqlstring}) AND session::text IN (${session:sqlstring}) ORDER BY received_at DESC",
+          "rawSql": "SELECT received_at,node,session,seq,status,min_us,mean_us,max_us,failures,average_us,moisture_pct FROM (SELECT received_at,node,session,seq,status,min_us,mean_us,max_us,failures,NULL::numeric AS average_us,NULL::numeric AS moisture_pct FROM batch UNION ALL SELECT received_at,node,session,seq,status,NULL,NULL,NULL,NULL,average_us,moisture_pct FROM legacy_batch) history WHERE $__timeFilter(received_at) AND node IN (${node:sqlstring}) AND session::text IN (${session:sqlstring}) ORDER BY received_at DESC",
           "rawQuery": true,
           "format": "table",
           "datasource": {

@@ -12,6 +12,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
       - ./schema.sql:/schema.sql:ro
+      - ./split-batches.sql:/split-batches.sql:ro
     restart: unless-stopped
   grafana:
     image: grafana/grafana@sha256:62d2b9d20a19714ebfe48d1bb405086081bc602aa053e28cf6d73c7537640dfb

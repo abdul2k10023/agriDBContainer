@@ -56,12 +56,23 @@ def ingest(path):
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator='\n')
     writer.writerows(rows)
+    staging = f"LIKE {table}"
+    insert = f"INSERT INTO {table} SELECT * FROM incoming ON CONFLICT DO NOTHING;"
+    if table == 'batch':
+        common = 'identity,received_at,node,session,seq,status'
+        staging = ('identity text, received_at timestamptz, node text, session bigint, '
+                   'seq bigint, status integer, raw_us numeric[], average_us numeric, moisture_pct numeric')
+        insert = f"""
+INSERT INTO batch ({common},raw_us) SELECT {common},raw_us FROM incoming
+ WHERE raw_us IS NOT NULL ON CONFLICT DO NOTHING;
+INSERT INTO legacy_batch ({common},average_us,moisture_pct) SELECT {common},average_us,moisture_pct
+ FROM incoming WHERE raw_us IS NULL ON CONFLICT DO NOTHING;"""
     sql = f"""BEGIN;
 SET LOCAL TIME ZONE 'Europe/Berlin';
-CREATE TEMP TABLE incoming (LIKE {table}) ON COMMIT DROP;
+CREATE TEMP TABLE incoming ({staging}) ON COMMIT DROP;
 COPY incoming FROM STDIN WITH (FORMAT csv);
 {buf.getvalue()}\\.
-INSERT INTO {table} SELECT * FROM incoming ON CONFLICT DO NOTHING;
+{insert}
 COMMIT;
 """
     subprocess.run(['docker-compose', 'exec', '-T', 'postgres', 'psql', '-X',

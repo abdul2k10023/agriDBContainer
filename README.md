@@ -57,3 +57,16 @@ The branch provides the schema and dashboard. To pause the endpoint use
 -f endpoint-compose.yml stop` to stop all three containers. Resume with the same
 Compose files and `up -d`, then `systemctl --user start moisture-endpoint`.
 Back up .endpoint/server.key, server.crt and token securely along with .env.
+
+## Thread record formats
+
+The batch table holds raw arrays and the mean_us, min_us, max_us and failures
+columns. A trigger computes them on insert and update. The legacy_batch table
+holds the originally reported average_us and moisture_pct. The raw_sample view
+expands arrays for Grafana. Serial captures remain in serial_sample.
+
+For an existing mixed-format database, run the migration once:
+
+    docker-compose exec -T postgres psql -X -v ON_ERROR_STOP=1 -U agri moisture < split-batches.sql
+
+Fresh installations apply the same migration during initialization.

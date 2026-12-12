@@ -15,3 +15,4 @@ CREATE VIEW batch_stats AS SELECT b.*,s.* FROM batch b CROSS JOIN LATERAL
  count(*) FILTER(WHERE us=-1) AS failures FROM unnest(raw_us) us) s;
 CREATE ROLE moisture_reader LOGIN PASSWORD :'reader';
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO moisture_reader;
+\ir split-batches.sql
