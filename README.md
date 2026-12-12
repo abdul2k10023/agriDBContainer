@@ -26,6 +26,9 @@ The collector queues accepted packets directly and pushes them to this endpoint.
 Open http://127.0.0.1:3101/d/moisture-sensor on the PC. Sign in as admin with
 GRAFANA_PASSWORD from .env. PostgreSQL uses the internal Compose network.
 The Grafana reader has SELECT access. Dashboard JSON and provisioning are versioned.
+Editors can save dashboard changes in Grafana. UI saves persist in the Grafana volume.
+Export the edited JSON to dashboards/moisture.json to version it; a later change
+to the provisioned JSON can overwrite local edits.
 
     docker-compose ps
     systemctl --user status moisture-endpoint
