@@ -1,10 +1,9 @@
 # Moisture sensor database
 
 On the Linux PC, clone the moisture-monitoring branch into ~/workspace/moisture-db.
-Use Docker, docker-compose, Python 3, rsync, OpenSSH and systemd user services.
-Verify SSH host trust and a working batch-mode identity for abdul@192.168.178.30 first.
+Use Docker, docker-compose, Python 3 and systemd user services.
 
-    ./setup-env.sh /absolute/path/to/authorized_identity
+    ./setup-env.sh
     docker-compose up -d
     ./setup-endpoint.sh 192.168.178.23
     loginctl enable-linger "$USER"
@@ -22,9 +21,7 @@ The HTTPS endpoint is https://192.168.178.23:8443/rpc/submit_batches.
 It accepts authenticated JSON POST requests with a batches array and returns
 the number of new batches committed. nginx forwards to PostgREST over a private
 Unix socket. The gateway database role can invoke the ingestion function.
-Once the Pi reports acknowledgements and its queue drains, retire the old pull timer:
-
-    systemctl --user disable --now moisture-sync.timer
+The collector queues accepted packets directly and pushes them to this endpoint.
 
 Open http://127.0.0.1:3101/d/moisture-sensor on the PC. Sign in as admin with
 GRAFANA_PASSWORD from .env. PostgreSQL uses the internal Compose network.

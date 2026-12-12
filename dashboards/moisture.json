@@ -178,6 +178,33 @@
           }
         }
       ]
+    },
+    {
+      "id": 6,
+      "title": "Historical serial samples (\u00b5s)",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "moisture"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "rawSql": "SELECT received_at,uptime_ms,sample,elapsed_us,medium FROM serial_sample WHERE $__timeFilter(received_at) ORDER BY received_at DESC, sample",
+          "rawQuery": true,
+          "format": "table",
+          "datasource": {
+            "type": "postgres",
+            "uid": "moisture"
+          }
+        }
+      ]
     }
   ]
 }

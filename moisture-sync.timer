@@ -1,7 +1,0 @@
-[Unit]
-Description=Check moisture logs every two minutes
-[Timer]
-OnBootSec=45s
-OnUnitInactiveSec=2min
-[Install]
-WantedBy=timers.target

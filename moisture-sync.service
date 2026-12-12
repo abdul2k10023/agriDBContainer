@@ -1,7 +1,0 @@
-[Unit]
-Description=Import Raspberry Pi moisture logs
-[Service]
-Type=oneshot
-WorkingDirectory=%h/workspace/moisture-db
-EnvironmentFile=%h/workspace/moisture-db/.env
-ExecStart=%h/workspace/moisture-db/sync.sh
