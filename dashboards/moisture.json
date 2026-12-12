@@ -150,6 +150,17 @@
             "uid": "moisture"
           }
         }
+      ],
+      "description": "Serial captures were recorded on 6 December 2026. Open the Serial archive link to display the capture period.",
+      "links": [
+        {
+          "type": "link",
+          "title": "Serial archive \u00b7 6 Dec 2026",
+          "url": "/d/moisture-sensor/moisture-sensor?from=1796511600000&to=1796598000000",
+          "keepTime": false,
+          "includeVars": false,
+          "targetBlank": false
+        }
       ]
     },
     {
@@ -176,6 +187,17 @@
             "type": "postgres",
             "uid": "moisture"
           }
+        }
+      ],
+      "description": "Serial captures were recorded on 6 December 2026. Open the Serial archive link to display the capture period.",
+      "links": [
+        {
+          "type": "link",
+          "title": "Serial archive \u00b7 6 Dec 2026",
+          "url": "/d/moisture-sensor/moisture-sensor?from=1796511600000&to=1796598000000",
+          "keepTime": false,
+          "includeVars": false,
+          "targetBlank": false
         }
       ]
     },
@@ -204,7 +226,36 @@
             "uid": "moisture"
           }
         }
+      ],
+      "description": "Serial captures were recorded on 6 December 2026. Open the Serial archive link to display the capture period.",
+      "links": [
+        {
+          "type": "link",
+          "title": "Serial archive \u00b7 6 Dec 2026",
+          "url": "/d/moisture-sensor/moisture-sensor?from=1796511600000&to=1796598000000",
+          "keepTime": false,
+          "includeVars": false,
+          "targetBlank": false
+        }
       ]
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Serial archive \u00b7 6 Dec 2026",
+      "url": "/d/moisture-sensor/moisture-sensor?from=1796511600000&to=1796598000000",
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false
+    },
+    {
+      "type": "link",
+      "title": "Live \u00b7 last 24 hours",
+      "url": "/d/moisture-sensor/moisture-sensor?from=now-24h&to=now",
+      "keepTime": false,
+      "includeVars": false,
+      "targetBlank": false
     }
   ]
 }
