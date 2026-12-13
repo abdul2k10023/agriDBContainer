@@ -1,15 +1,27 @@
 # Moisture sensor database
 
-On the Linux PC, clone the moisture-monitoring branch into ~/workspace/moisture-db.
-Use Docker, docker-compose, Python 3 and systemd user services.
+## Log in to PostgreSQL
+
+Run these two commands on the Linux PC:
+
+```bash
+cd ~/workspace/moisture-db
+docker-compose exec postgres psql -U agri -d moisture
+```
+
+At the `moisture=#` prompt, type `\dt public.*` to list tables, `\d public.batch` to inspect the batch columns, or `\q` to exit.
+
+## First-time setup
+
+On the Linux PC, install Docker, docker-compose, Python 3, nginx and OpenSSL.
+From the `moisture-monitoring` checkout at `~/workspace/moisture-db`, run:
 
     ./setup-env.sh
     docker-compose up -d
     ./setup-endpoint.sh 192.168.178.23
     loginctl enable-linger "$USER"
 
-The PC needs nginx, OpenSSL and a stable LAN address. Allow inbound TCP 8443
-only from the Pi on the LAN interface. For this installation:
+Allow the Pi to reach the PC at its stable LAN address:
 
     sudo ufw allow in on wlp4s0 from 192.168.178.30 to 192.168.178.23 port 8443 proto tcp
 
@@ -17,11 +29,9 @@ Install the moisture-push branch from pi_sensor_collector on the Pi following
 its README. Transfer .endpoint/server.crt and .endpoint/token privately.
 Keep server.key on the PC. The pinned certificate expires after two years.
 Provision a replacement certificate on both hosts before expiry.
-The HTTPS endpoint is https://192.168.178.23:8443/rpc/submit_batches.
-It accepts authenticated JSON POST requests with a batches array and returns
-the number of new batches committed. nginx forwards to PostgREST over a private
-Unix socket. The gateway database role can invoke the ingestion function.
-The collector queues accepted packets directly and pushes them to this endpoint.
+The Pi sends batches to `https://192.168.178.23:8443/rpc/submit_batches`.
+
+## Open Grafana
 
 Open http://127.0.0.1:3101/d/moisture-sensor on the PC. Sign in as admin with
 GRAFANA_PASSWORD from .env. PostgreSQL uses the internal Compose network.
@@ -29,6 +39,8 @@ The Grafana reader has SELECT access. Dashboard JSON and provisioning are versio
 Editors can save dashboard changes in Grafana. UI saves persist in the Grafana volume.
 Export the edited JSON to dashboards/moisture.json to version it; a later change
 to the provisioned JSON can overwrite local edits.
+
+## Check services and import captures
 
     docker-compose ps
     systemctl --user status moisture-endpoint
@@ -38,13 +50,6 @@ to the provisioned JSON can overwrite local edits.
 
 Pi-originated delivery uses its persistent SQLite outbox. Local archived files
 can still be imported manually. Both paths deduplicate on node/session/sequence.
-
-Raw arrays retain packet order and exact decimal microseconds. The raw_sample
-view exposes one-based positions. Legacy reported means stay separate. Timestamps
-without offsets use the collector's Europe/Berlin timezone. Missing fields are NULL.
-Serial panels follow the time range; serial captures have no node or session.
-Each node currently produces about 26,300 batches per year. Both named volumes
-persist through normal restarts. Keep the full measurement history at this rate.
 
 ## Backup and startup
 
